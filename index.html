@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lançamento de CSAT</title>
+<meta name="claude:search" content="Sistema para lançar as notas de 1 a 5 de cada dia e acompanhar o CSAT do mês. Calcula totais, pontos, CSAT diário e acumulado e o que falta para a meta. Tem lançamento rápido com botões e tabela mensal editável.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+<style>
+/* cores do site da empresa: fundo branco, faixa vermelho-laranja, cartões com topo laranja */
+:root{color-scheme:light;--bg:#fff;--soft:#fff7f0;--card:#fff;--ink:#1c120c;--mut:#6f625a;--line:#f3ded0;--acc:#ff6f12;--amber:#fe9016;--red:#cd2f19;--deep:#b84a06;--okb:#e2f6e7;--oki:#10602a;--nob:#fde4e4;--noi:#a3101f;
+--grad:linear-gradient(100deg,#ff6f12,#fe9016);--hero:linear-gradient(100deg,#cd2f19,#ff6f12 55%,#fe9016);--shadow:0 4px 18px rgba(255,111,18,.12)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.5 Poppins,system-ui,Segoe UI,Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1020px;margin:0 auto;padding:16px}
+input,button{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:10px;background:#fff;padding:6px 10px;transition:border-color .15s,background-color .15s,color .15s}
+button{cursor:pointer;border-radius:999px}button:hover:not(:disabled){border-color:var(--acc);color:var(--deep)}button:disabled,input:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+.hero{background:var(--hero);border-radius:18px;padding:18px 20px;color:#fff;margin-bottom:10px;box-shadow:var(--shadow)}
+h1{font-size:26px;font-weight:800;line-height:1.15;margin:0 0 12px}h1 span{color:#ffe27a}
+.months{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.yr{display:flex;gap:6px;align-items:center}.yr b{font-size:16px}
+.yr button{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+.mbtns{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;flex:1;min-width:0}
+.hero .mbtns button{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4);color:#fff;padding:5px 2px}
+.hero .mbtns button:hover{background:rgba(255,255,255,.3)}
+.hero .mbtns button[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--red);font-weight:700}
+.hero button:hover{border-color:#fff;color:#fff}.hero .mbtns button[aria-pressed=true]:hover{color:var(--red)}
+.hero :focus-visible{outline-color:#fff}
+#status{color:var(--mut);min-height:20px;margin-bottom:6px;font-size:12px}#status.err{color:var(--noi)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.kpis .card{margin:0;padding:0 0 10px;overflow:hidden;text-align:center}
+.kpis small{display:block;color:var(--mut);font-size:11px}
+.kpis small:first-child{background:var(--grad);color:var(--ink);font-weight:700;font-size:12.5px;padding:6px}
+.kpis b{display:block;font-size:32px;font-weight:800;color:var(--deep);padding-top:6px;line-height:1.3}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.kpis .card.ok{background:var(--okb)}.kpis .card.ok b{color:var(--oki)}.kpis .card.no{background:var(--nob)}.kpis .card.no b{color:var(--noi)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+h2{font-size:17px;font-weight:700;margin:0}
+h2::after{content:"";display:block;width:34px;height:3px;border-radius:2px;background:var(--acc);margin-top:3px}
+.quick{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.q{text-align:center;border:1px solid var(--line);border-radius:12px;overflow:hidden;padding-bottom:8px;background:var(--soft)}
+.q label{display:block;background:var(--grad);color:var(--ink);font-weight:700;padding:4px}
+.q input{width:calc(100% - 16px);margin-top:8px;text-align:center;font-size:24px;font-weight:700}
+.q div{display:flex;gap:6px;margin:6px 8px 0}.q button{flex:1;font-size:17px;padding:2px}
+.q button:hover:not(:disabled){background:var(--grad);color:var(--ink)}
+.res{margin-top:10px;color:var(--mut)}
+#need{font-weight:600}
+.tabs{display:flex;gap:6px}
+.tabs button[aria-pressed=true],#copy{background:var(--grad);border-color:transparent;color:var(--ink);font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,1.1fr);gap:6px}
+.cal .h{text-align:center;color:var(--deep);font-weight:700;font-size:11px;text-transform:uppercase}
+.day-c,.wk{border:1px solid var(--line);border-radius:12px;padding:6px;min-height:94px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:#fff;min-width:0;line-height:1.2}
+button.day-c{color:var(--ink)}button.day-c.ok{color:var(--oki)}button.day-c.no{color:var(--noi)}
+.day-c.ok,.wk.ok{background:var(--okb);border-color:#bfe6ca}.day-c.no,.wk.no{background:var(--nob);border-color:#f5c2c5}
+.day-c.empty{border-style:dashed}.day-c.sel{outline:3px solid var(--acc);outline-offset:0}
+.day-c .d{align-self:flex-start;font-size:11px;font-weight:700;color:var(--ink)}
+.day-c b,.wk b{font-size:19px;font-weight:700}.day-c small,.wk small{font-size:10.5px;white-space:nowrap}
+.wk{border:2px solid var(--acc)!important}.wk .d{font-size:11px}
+.leg{margin-top:10px;color:var(--mut);font-size:11.5px}
+.wrap{overflow-x:auto;padding:0}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{border:1px solid var(--line);padding:3px 6px;text-align:center;white-space:nowrap}
+th{background:var(--grad);color:var(--ink);font-weight:700}
+td input{width:56px;text-align:center;border:0;background:transparent;padding:3px}
+td.in{background:var(--soft)}td.ok{background:var(--okb);color:var(--oki)}td.no{background:var(--nob);color:var(--noi)}
+tfoot td{font-weight:700;background:#ffe8ce}
+tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--acc);font-weight:700}
+td.day{cursor:pointer}
+@media (max-width:700px){.mbtns{grid-template-columns:repeat(6,minmax(0,1fr));flex-basis:100%}}
+@media (max-width:640px){.cal{gap:3px}.day-c,.wk{padding:3px 1px;min-height:64px;border-radius:8px}.day-c b,.wk b{font-size:12.5px}.day-c small,.wk small{font-size:10px}.det{display:none}}
+@media (max-width:520px){main{padding:10px}.card{padding:12px}.quick{gap:4px}.q input{width:calc(100% - 6px);font-size:20px}.q div{margin:6px 3px 0;gap:2px}.q button{font-size:14px;padding:2px 0}h1{font-size:21px}.hero{padding:14px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+<h1>Lançamento de <span>CSAT</span></h1>
+<nav class="months" aria-label="Escolher o mês">
+ <div class="yr"><button id="yPrev" aria-label="Ano anterior">‹</button><b id="year"></b><button id="yNext" aria-label="Próximo ano">›</button></div>
+ <div class="mbtns" id="mbtns"></div>
+</nav>
+</header>
+<div id="status" role="status">Carregando os lançamentos…</div>
+<section class="kpis">
+ <div class="card" id="kCsat"><small>CSAT do mês</small><b id="csat">–</b><small id="csat3"></small></div>
+ <div class="card"><small>Avaliações</small><b id="total">–</b></div>
+ <div class="card"><small>Pontos</small><b id="points">–</b></div>
+ <div class="card"><small>Notas 4 e 5</small><b id="pct">–</b></div>
+</section>
+<section class="card">
+ <div class="top"><h2 style="margin:0">Meta do mês</h2><label>Meta <input type="number" id="goal" min="1" max="5" step="0.01" style="width:80px" disabled></label></div>
+ <div id="need">–</div>
+</section>
+<section class="card">
+ <div class="top"><h2 style="margin:0">Lançar o dia</h2><input type="date" id="date"></div>
+ <div class="quick" id="quick"></div>
+ <div class="res" id="dayRes"></div>
+ <div class="res">Digite o total do dia ou use + e −. Salva sozinho.</div>
+</section>
+<section class="card">
+ <div class="top"><h2 style="margin:0">Visão do mês</h2><div class="tabs"><button id="vCal" aria-pressed="true">Calendário</button><button id="vTab" aria-pressed="false">Tabela</button></div></div>
+ <div id="calBox"><div class="cal" id="cal"></div><div class="leg">Verde: dia na meta. Vermelho: abaixo. Toque em um dia para lançar ou corrigir.<span class="det"> “5 · 4 · 1–3” mostra a quantidade de cada grupo de notas.</span> O número abaixo do CSAT é o total de avaliações.</div></div>
+</section>
+<section class="card wrap" id="tabBox" hidden>
+ <table>
+  <thead><tr><th>Data</th><th>Dia</th><th>Nota 5</th><th>Nota 4</th><th>Nota 3</th><th>Nota 2</th><th>Nota 1</th><th>Total</th><th>Pontos</th><th>CSAT do dia</th><th>Acumulado</th></tr></thead>
+  <tbody id="rows"></tbody><tfoot><tr id="foot"></tr></tfoot>
+ </table>
+</section>
+<button id="copy">Copiar mês (para colar no Excel)</button>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), NOTES=[5,4,3,2,1], WD=["dom","seg","ter","qua","qui","sex","sáb"];
+const pad=n=>String(n).padStart(2,"0");
+const now=new Date(), today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+let db=null, month="2026-12", sel="2026-12-31", goal=4.45, days={}, ready=false, unsub=null;
+if(today>"2026-12-31"){month=today.slice(0,7);sel=today}else if(today.startsWith("2026-12"))sel=today;
+const pending={}, busy={};
+const fmt=(v,d=2)=>(Math.round((v+1e-9)*10**d)/10**d).toFixed(d).replace(".",",");
+const sum=a=>a.reduce((s,v)=>s+v,0), pts=a=>a.reduce((s,v,i)=>s+v*NOTES[i],0);
+// meta exibida com 2 casas: csat >= meta - 0,005
+const k=()=>2*Math.round(goal*100)-1;
+const meets=(p,n)=>200*p>=n*k();
+const minPts=n=>Math.ceil(n*k()/200);
+const count=()=>{const [y,m]=month.split("-").map(Number);return new Date(y,m,0).getDate()};
+const get=d=>days[d]||[0,0,0,0,0];
+function status(t,err){$("status").textContent=t;$("status").className=err?"err":""}
+
+function build(){
+ const rows=$("rows");rows.textContent="";
+ for(let i=1;i<=count();i++){
+  const d=`${month}-${pad(i)}`, tr=document.createElement("tr");tr.dataset.d=d;
+  const wd=WD[new Date(d+"T12:00").getDay()];
+  tr.innerHTML=`<td class="day" tabindex="0">${pad(i)}/${month.slice(5)}</td><td>${wd}</td>`+
+   NOTES.map((n,j)=>`<td class="in"><input inputmode="numeric" data-j="${j}" aria-label="Nota ${n} em ${pad(i)}"></td>`).join("")+"<td></td><td></td><td></td><td></td>";
+  tr.querySelector(".day").onclick=()=>select(d);
+  tr.querySelector(".day").onkeydown=e=>{if(e.key==="Enter")select(d)};
+  tr.querySelectorAll("input").forEach(inp=>inp.oninput=()=>edit(d,+inp.dataset.j,inp.value));
+  rows.append(tr);
+ }
+}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+function count_(n){const s=el("small","",n?String(n):" ");if(n)s.append(el("span","det"," aval."));return s}
+function calendar(){
+ const cal=$("cal"),had=document.activeElement&&document.activeElement.dataset.d;cal.textContent="";
+ // cada linha é uma semana de 7 dias a partir do dia 1º, como na planilha
+ const first=new Date(month+"-01T12:00").getDay(),last=count();
+ [...WD.slice(first),...WD.slice(0,first),"semana"].forEach(w=>cal.append(el("div","h",w)));
+ let P=0,N=0,w=1;
+ for(let c=0;c<Math.ceil(last/7)*7;c++){
+  const i=c+1;
+  if(i>last)cal.append(el("div"));
+  else{
+   const d=`${month}-${pad(i)}`,a=get(d),n=sum(a),p=pts(a);P+=p;N+=n;
+   const b=el("button","day-c"+(n?(meets(p,n)?" ok":" no"):" empty")+(d===sel?" sel":""));b.dataset.d=d;
+   b.setAttribute("aria-label",`Dia ${i}: ${n?`CSAT ${fmt(p/n)}, ${n} avaliações`:"sem lançamento"}`);
+   b.append(el("span","d",i),el("b","",n?fmt(p/n):"–"),count_(n),el("small","det",n?`${a[0]} · ${a[1]} · ${a[2]+a[3]+a[4]}`:" "));
+   b.onclick=()=>{select(d);$("date").closest("section").scrollIntoView({behavior:"smooth",block:"start"})};
+   cal.append(b);
+  }
+  if(c%7===6){
+   const s=el("div","wk"+(N?(meets(P,N)?" ok":" no"):""));
+   s.append(el("span","d",`sem. ${w++}`),el("b","",N?fmt(P/N):"–"),count_(N),el("small","det",""));
+   cal.append(s);P=0;N=0;
+  }
+ }
+ if(had){const b=cal.querySelector(`[data-d="${had}"]`);if(b)b.focus({preventScroll:true})}
+}
+function view(c){$("calBox").hidden=!c;$("tabBox").hidden=c;$("vCal").setAttribute("aria-pressed",c);$("vTab").setAttribute("aria-pressed",!c)}
+function setVal(inp,v){if(document.activeElement!==inp)inp.value=v}
+function paint(el,p,n){el.classList.remove("ok","no");if(n)el.classList.add(meets(p,n)?"ok":"no")}
+function render(){
+ let P=0,N=0,T=[0,0,0,0,0];
+ for(const tr of $("rows").children){
+  const d=tr.dataset.d,a=get(d),n=sum(a),p=pts(a);P+=p;N+=n;a.forEach((v,j)=>T[j]+=v);
+  tr.classList.toggle("sel",d===sel);
+  tr.querySelectorAll("input").forEach((inp,j)=>{setVal(inp,days[d]?a[j]:"");inp.disabled=!ready});
+  const c=tr.children;c[7].textContent=n;c[8].textContent=p;
+  c[9].textContent=n?fmt(p/n):"";c[10].textContent=n?fmt(P/N):"";
+  paint(c[9],p,n);paint(c[10],n?P:0,n?N:0);
+ }
+ calendar();
+ $("foot").innerHTML=`<td colspan="2">Total do mês</td>${T.map(v=>`<td>${v}</td>`).join("")}<td>${N}</td><td>${P}</td><td></td><td>${N?fmt(P/N):"–"}</td>`;
+ $("csat").textContent=N?fmt(P/N):"–";$("csat3").textContent=N?`${fmt(P/N,3)} · meta ${fmt(goal)}`:"";
+ paint($("kCsat"),P,N);
+ $("total").textContent=N;$("points").textContent=P;$("pct").textContent=N?fmt(100*(T[0]+T[1])/N,1)+"%":"–";
+ let msg="Lance as primeiras notas do mês.";
+ if(N){
+  if(meets(P,N)) msg=`Meta atingida. Folga de ${P-minPts(N)} ponto(s) com o total atual.`;
+  else if(1000<=k()) msg="Meta não alcançável.";
+  else msg=`Faltam ${Math.ceil((N*k()-200*P)/(1000-k()))} nota(s) 5 seguidas para ${fmt(goal)}.`;
+ }
+ $("need").textContent=msg;
+ const a=get(sel),n=sum(a),inMonth=sel.startsWith(month);
+ document.querySelectorAll("#quick input").forEach((inp,j)=>{setVal(inp,a[j]);inp.disabled=!ready||!inMonth});
+ document.querySelectorAll("#quick button").forEach(b=>b.disabled=!ready||!inMonth);
+ $("dayRes").textContent=n?`Dia ${sel.slice(8)}/${sel.slice(5,7)}: ${n} avaliações · ${pts(a)} pontos · CSAT ${fmt(pts(a)/n)}`:`Dia ${sel.slice(8)}/${sel.slice(5,7)}: sem lançamento.`;
+ $("date").value=sel;
+ $("year").textContent=month.slice(0,4);
+ [...$("mbtns").children].forEach((b,i)=>b.setAttribute("aria-pressed",i+1===+month.slice(5)));setVal($("goal"),goal);$("goal").disabled=!ready;
+}
+function edit(d,j,v){
+ if(!ready)return;
+ const a=get(d).slice();a[j]=Math.min(100000,Math.max(0,parseInt(v,10)||0));
+ days[d]=a;save("dias/"+d,{m:d.slice(0,7),n:a});render();
+}
+async function save(path,data){
+ pending[path]=data;if(busy[path])return;busy[path]=true;
+ while(pending[path]){
+  const x=pending[path];delete pending[path];status("Salvando…");
+  try{await db.doc(path).set(x);status("Salvo.")}
+  catch(e){status("Não foi possível salvar. Confira a conexão e digite o valor de novo.",true)}
+ }
+ busy[path]=false;
+}
+function select(d){sel=d;render()}
+function subscribe(){
+ if(unsub)unsub();ready=false;days={};build();render();status("Carregando os lançamentos…");
+ if(!db)return;
+ const m=month;
+ unsub=db.collection("dias").where("m","==",m).limit(40).onSnapshot(s=>{
+  if(m!==month)return;
+  if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;
+  const next={};s.docs.forEach(doc=>{const n=doc.data().n;if(Array.isArray(n))next[doc.id]=NOTES.map((_,j)=>Math.max(0,parseInt(n[j],10)||0))});
+  for(const d in days)if(busy["dias/"+d])next[d]=days[d];
+  days=next;ready=true;status("");render();
+ },()=>status("Não foi possível carregar os dados. Recarregue a página.",true));
+}
+$("quick").innerHTML=NOTES.map((n,j)=>`<div class="q"><label for="q${j}">Nota ${n}</label><input id="q${j}" inputmode="numeric"><div><button data-s="-1" data-j="${j}" aria-label="Menos uma nota ${n}">−</button><button data-s="1" data-j="${j}" aria-label="Mais uma nota ${n}">+</button></div></div>`).join("");
+document.querySelectorAll("#quick input").forEach((inp,j)=>inp.oninput=()=>edit(sel,j,inp.value));
+document.querySelectorAll("#quick button").forEach(b=>b.onclick=()=>edit(sel,+b.dataset.j,get(sel)[+b.dataset.j]+ +b.dataset.s));
+$("date").onchange=e=>{const v=e.target.value;if(!v)return;sel=v;if(v.slice(0,7)!==month){month=v.slice(0,7);subscribe()}else render()};
+function goMonth(y,m){const v=`${y}-${pad(m)}`;if(v===month)return;month=v;sel=today.startsWith(v)?today:v+"-01";subscribe()}
+["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"].forEach((name,i)=>{const b=el("button","",name);b.onclick=()=>goMonth(+month.slice(0,4),i+1);$("mbtns").append(b)});
+$("yPrev").onclick=()=>goMonth(+month.slice(0,4)-1,+month.slice(5));
+$("yNext").onclick=()=>goMonth(+month.slice(0,4)+1,+month.slice(5));
+$("goal").onchange=e=>{const v=+e.target.value;if(v>=1&&v<=5&&ready){goal=v;save("config/geral",{meta:v});render()}};
+$("vCal").onclick=()=>view(true);$("vTab").onclick=()=>view(false);
+$("copy").onclick=async()=>{
+ const t=[...document.querySelectorAll("table tr")].map(r=>[...r.cells].map(c=>{const i=c.querySelector("input");return i?i.value:c.textContent}).join("\t")).join("\n");
+ try{await navigator.clipboard.writeText(t);status("Mês copiado.")}catch(e){status("O navegador não permitiu copiar.",true)}
+};
+subscribe();
+(async()=>{
+ db=window.claude&&claude.use?await claude.use("db"):null;
+ if(!db){status("Para lançar e ver os dados, abra esta página no claude.ai com a sua conta.",true);return}
+ db.doc("config/geral").onSnapshot(s=>{if(s.exists){const v=+s.data().meta;if(v>=1&&v<=5){goal=v;render()}}},()=>{});
+ subscribe();
+})();
+})();
+</script>
+</body>
+</html>
